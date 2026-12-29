@@ -12,8 +12,8 @@ int32_t GetTemporaryFilePath(std::string &out)
     char currPath[MAX_PATH + 1] = { 0 };
     
     const DWORD ret = GetCurrentDirectoryA(MAX_PATH, currPath);
-    if (!ret) {
-        return ret;
+    if (!ret || ret > MAX_PATH) {
+        return -1;
     }
 
     out = currPath;
@@ -45,7 +45,7 @@ int32_t ExtractResourceToPath(int resourceId, const std::string &absPath)
 
     const DWORD resourceSize = SizeofResource(modHandle, resHandle);
     if (resourceSize == 0) {
-        LOG_ERROR("Error: resource %s size is %d", absPath, resourceSize);
+        LOG_ERROR("Error: resource %s size is %d", absPath.c_str(), resourceSize);
         return -1;
     }
 

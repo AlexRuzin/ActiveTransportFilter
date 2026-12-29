@@ -66,7 +66,7 @@ ATF_ERROR AtfAllocDefaultConfig(const USER_DRIVER_FILTER_TRANSPORT_DATA *data, C
     ADD_WFP_LAYER(data->enableLayerIpv4TcpOutbound, &FWPM_LAYER_OUTBOUND_TRANSPORT_V4);
     ADD_WFP_LAYER(data->enableLayerIpv6TcpInbound, &FWPM_LAYER_INBOUND_TRANSPORT_V6);
     ADD_WFP_LAYER(data->enableLayerIpv6TcpOutbound, &FWPM_LAYER_OUTBOUND_TRANSPORT_V6);
-    ADD_WFP_LAYER(data->enableLayerIcmpv4, &FWPM_CONDITION_ORIGINAL_ICMP_TYPE);
+    ADD_WFP_LAYER(data->enableLayerIcmpv4, &FWPM_LAYER_INBOUND_ICMP_ERROR_V4);
 
     out->numOfIpv4Addresses                     = data->numOfIpv4Addresses;
     out->numOfIpv6Addresses                     = data->numOfIpv6Addresses;
@@ -85,14 +85,15 @@ ATF_ERROR AtfAllocDefaultConfig(const USER_DRIVER_FILTER_TRANSPORT_DATA *data, C
     //
     atfError = AtfIpv4TrieAllocCtx(&out->ipv4TrieCtx);
     if (atfError) {
+        AtfFreeConfig(out);
         return atfError;
     }
 
     if (out->numOfIpv4Addresses) {
         const size_t sizeOfIpv4Pool = out->numOfIpv4Addresses * sizeof(struct in_addr);
         out->ipv4AddressPool = (struct in_addr *)ATF_MALLOC(sizeOfIpv4Pool);
-        if (!out) {
-            ATF_FREE(out);
+        if (!out->ipv4AddressPool) {
+            AtfFreeConfig(out);
             return ATF_NO_MEMORY_AVAILABLE;
         }
 
@@ -104,18 +105,16 @@ ATF_ERROR AtfAllocDefaultConfig(const USER_DRIVER_FILTER_TRANSPORT_DATA *data, C
             out->numOfIpv4Addresses
         );
         if (atfError) {
+            AtfFreeConfig(out);
             return atfError;
         }
     }
 
     if (out->numOfIpv6Addresses) {
         const size_t sizeOfIpv6Pool = out->numOfIpv6Addresses * sizeof(IPV6_RAW_ADDRESS);
-        out->ipv4AddressPool = (struct in_addr *)ATF_MALLOC(sizeOfIpv6Pool);
-        if (!out) {
-            if (out->ipv4AddressPool) {
-                ATF_FREE(out->ipv4AddressPool);
-            }
-            ATF_FREE(out);
+        out->ipv6AddressPool = (IPV6_RAW_ADDRESS *)ATF_MALLOC(sizeOfIpv6Pool);
+        if (!out->ipv6AddressPool) {
+            AtfFreeConfig(out);
             return ATF_NO_MEMORY_AVAILABLE;
         }
 
@@ -160,17 +159,13 @@ ATF_ERROR AtfConfigAddIpv4Blacklist(CONFIG_CTX *ctx, const VOID *blacklist, size
         ctx->numOfIpv4Addresses += numOfIps;
     } else {
         //Assign
-        atfError = AtfIpv4TrieAllocCtx(&ctx->ipv4TrieCtx);
-        if (atfError) {
-            return atfError;
-        }
-
         ctx->ipv4AddressPool = (struct in_addr *)ATF_MALLOC(bufLen);
         if (!ctx->ipv4AddressPool) {
             return ATF_NO_MEMORY_AVAILABLE;
         }
 
         RtlCopyMemory(ctx->ipv4AddressPool, blacklist, bufLen);
+        ctx->numOfIpv4Addresses = numOfIps;
     }
 
     // Append IP pool to trie
@@ -196,7 +191,7 @@ VOID AtfFreeConfig(CONFIG_CTX *ctx)
         ATF_FREE(ctx->ipv4AddressPool);
     }
 
-    if (ctx->ipv4AddressPool) {
+    if (ctx->ipv6AddressPool) {
         ATF_FREE(ctx->ipv6AddressPool);
     }
 
@@ -231,12 +226,14 @@ static BOOLEAN AtfIniConfigSanityCheck(const USER_DRIVER_FILTER_TRANSPORT_DATA *
         ATF_DEBUG(AtfIniConfigSanityCheck, "No ipv4 addresses found in user ini, continuing.");
     } else if (data->numOfIpv4Addresses > MAX_IPV4_ADDRESSES_BLACKLIST) {
         ATF_DEBUG(AtfIniConfigSanityCheck, "ini cannot exceed MAX_IPV4_ADDRESSES_BLACKLIST addresses");
+        return FALSE;
     }
 
     if (!data->numOfIpv6Addresses) {
         ATF_DEBUG(AtfIniConfigSanityCheck, "No ipv6 addresses found in user ini, continuing.");
     } else if (data->numOfIpv6Addresses > MAX_IPV6_ADDRESSES_BLACKLIST) {
         ATF_DEBUG(AtfIniConfigSanityCheck, "ini cannot exceed MAX_IPV6_ADDRESSES_BLACKLIST addresses");
+        return FALSE;
     }
 
     // Check that all IPs in the blacklist are > 0.0.0.0

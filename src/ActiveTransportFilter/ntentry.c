@@ -178,10 +178,10 @@ static NTSTATUS AtfCreateDeviceObject(
     }
     ATF_DEBUG(WdfDeviceCreate, "Successfully created device object");
 
-    ntStatus = IoCreateSymbolicLink(&atfConfig.dosDeviceName, &atfConfig.deviceName);
+    ntStatus = WdfDeviceCreateSymbolicLink(*wdfDevice, &atfConfig.dosDeviceName);
     if (!NT_SUCCESS(ntStatus)) {
-        ATF_ERROR(IoCreateSymbolicLink, ntStatus);
-        WdfDeviceInitFree(deviceInit);
+        ATF_ERROR(WdfDeviceCreateSymbolicLink, ntStatus);
+        WdfObjectDelete(*wdfDevice);
         return ntStatus;
     }
 

@@ -128,7 +128,7 @@ ATF_ERROR doWriteExecutables(void)
 
         res = ExtractResourceToPath(i->first, path);
         if (res) {
-            LOG_ERROR("Failed to extract id: %d, path: %s", i->first, i->second);
+            LOG_ERROR("Failed to extract id: %d, path: %s", i->first, i->second.c_str());
             return res;
         }
     }
@@ -201,6 +201,7 @@ ATF_ERROR doDriverServiceStartup(void)
 
     const std::string driverFullPath = tempPath + DRIVER_BIN_PATH;
     if (!shared::IsFileExists(driverFullPath)) {
+        CloseScmHandle(scmHandle);
         return ATF_ERROR_FILE_NOT_FOUND;
     }
 

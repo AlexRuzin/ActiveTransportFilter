@@ -22,9 +22,9 @@ SC_HANDLE InitializeScm(void)
     return scmHandle;
 }
 
-void CloseScmHandle(HANDLE scmHandle)
+void CloseScmHandle(SC_HANDLE scmHandle)
 {
-    CloseHandle(scmHandle);
+    CloseServiceHandle(scmHandle);
 }
 
 SC_HANDLE CreateScmService(SC_HANDLE scmHandle, const SERVICE_PARAMS &params)
@@ -64,15 +64,19 @@ SC_HANDLE CreateScmService(SC_HANDLE scmHandle, const SERVICE_PARAMS &params)
     );
     if (!openServiceHandle) {
         LOG_ERROR("OpenService failed: 0x%08x", GetLastError());
+        CloseScmHandle(serviceHandle);
         return NULL;
     }
 
     Sleep(1000);
     if (!StartServiceA(openServiceHandle, 0, 0)) {
         LOG_ERROR("StartService failed: 0x%08x", GetLastError());
+        CloseScmHandle(openServiceHandle);
+        CloseScmHandle(serviceHandle);
         return NULL;
     }
     LOG("Start Service Success");
+    CloseScmHandle(openServiceHandle);
 
     return serviceHandle;
 }

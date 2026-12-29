@@ -161,10 +161,10 @@ ATF_ERROR FilterConfig::ParseIniFile(void)
 
     // Parse all layer switches
     enableLayerIpv4TcpInbound = iniReader.GetBoolean("wfp_layer", "enable_layer_inbound_tcp_v4", false);
-    enableLayerIpv4TcpOutbound = iniReader.GetBoolean("wfp_layer", "enable_layer_inbound_tcp_v6", false);
-    enableLayerIpv6TcpInbound = iniReader.GetBoolean("wfp_layer", "enable_layer_outbound_tcp_v4", false);
+    enableLayerIpv4TcpOutbound = iniReader.GetBoolean("wfp_layer", "enable_layer_outbound_tcp_v4", false);
+    enableLayerIpv6TcpInbound = iniReader.GetBoolean("wfp_layer", "enable_layer_inbound_tcp_v6", false);
     enableLayerIpv6TcpOutbound = iniReader.GetBoolean("wfp_layer", "enable_layer_outbound_tcp_v6", false);
-    enableLayerIcmpv4 = iniReader.GetBoolean("wfp_layer", "enableLayerIcmpv4", false);
+    enableLayerIcmpv4 = iniReader.GetBoolean("wfp_layer", "enable_layer_icmp_v4", false);
 
     // Parse action switches
     parseActionType("ipv4_blocklist_action", ipv4BlocklistAction);
@@ -284,13 +284,13 @@ ATF_ERROR FilterConfig::parseOnlineIpBlacklists(void)
         return ATF_ERROR_OK;    
     }
 
-    std::map<std::string, std::string> nameUriMap;
+    std::multimap<std::string, std::string> nameUriMap;
     for (std::vector<std::string>::const_iterator i = splitUris.begin(); i != splitUris.end(); i++) {
-        nameUriMap[shared::IsolateDomainFromUri(*i)] = *i;
+        nameUriMap.insert({shared::IsolateDomainFromUri(*i), *i});
     }
 
     // Initialize the blacklist objects
-    for (std::map<std::string, std::string>::const_iterator i = nameUriMap.begin(); i != nameUriMap.end(); i++) {
+    for (std::multimap<std::string, std::string>::const_iterator i = nameUriMap.begin(); i != nameUriMap.end(); i++) {
         if (i->first != "") {
             onlineIpBlacklists.push_back({i->first, i->second});
         }
@@ -366,5 +366,5 @@ const std::string &FilterConfig::GetIniFilepath(void) const
 
 size_t FilterConfig::GetNumOfIpv4BlacklistIps(void) const
 {
-    return onlineIpBlacklists.size();
+    return blocklistIpv4Online.size();
 }

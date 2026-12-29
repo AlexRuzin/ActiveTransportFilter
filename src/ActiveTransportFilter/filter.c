@@ -485,6 +485,7 @@ BOOLEAN AtfFilterIsLayerEnabled(const GUID *guid)
 //
 static ATF_ERROR AtfFilterParsePacket(
     _In_ const FWPS_INCOMING_VALUES0 *fixedValues,
+    _In_ enum _flow_direction dir,
     _Out_ ATF_FLT_DATA *dataOut
 )
 {
@@ -498,6 +499,12 @@ static ATF_ERROR AtfFilterParsePacket(
 
     dataOut->localPort = (SERVICE_PORT)fixedValues->incomingValue[FWPS_FIELD_OUTBOUND_TRANSPORT_V4_IP_LOCAL_PORT].value.uint16;
     dataOut->remotePort = (SERVICE_PORT)fixedValues->incomingValue[FWPS_FIELD_OUTBOUND_TRANSPORT_V4_IP_REMOTE_PORT].value.uint16;
+    if (dir == _flow_direction_inbound) {
+        dataOut->localIp.S_un.S_addr = fixedValues->incomingValue[FWPS_FIELD_INBOUND_TRANSPORT_V4_IP_LOCAL_ADDRESS].value.uint32;
+        dataOut->remoteIp.S_un.S_addr = fixedValues->incomingValue[FWPS_FIELD_INBOUND_TRANSPORT_V4_IP_REMOTE_ADDRESS].value.uint32;
+        dataOut->localPort = (SERVICE_PORT)fixedValues->incomingValue[FWPS_FIELD_INBOUND_TRANSPORT_V4_IP_LOCAL_PORT].value.uint16;
+        dataOut->remotePort = (SERVICE_PORT)fixedValues->incomingValue[FWPS_FIELD_INBOUND_TRANSPORT_V4_IP_REMOTE_PORT].value.uint16;
+    }
 
     // Parse IP strings
     IN_ADDR localIp;
@@ -520,8 +527,6 @@ ATF_ERROR AtfFilterCallbackTcpIpv4(
     _In_ enum _flow_direction dir
 )
 {
-    DbgBreakPoint();
-
     UNREFERENCED_PARAMETER(dir);
 
     VALIDATE_PARAMETER(fixedValues);
@@ -529,7 +534,7 @@ ATF_ERROR AtfFilterCallbackTcpIpv4(
 
     // Parse packet
     ATF_FLT_DATA data;
-    if (AtfFilterParsePacket(fixedValues, &data) != ATF_ERROR_OK) {
+    if (AtfFilterParsePacket(fixedValues, dir, &data) != ATF_ERROR_OK) {
         // Error in parsing data. This should never happen as the packet comes from WFP, but still, handle it.
         return ATF_ERROR_OK;
     }

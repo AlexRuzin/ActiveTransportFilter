@@ -9,7 +9,7 @@
 //
 SC_HANDLE InitializeScm(void);
 
-void CloseScmHandle(HANDLE scmHandle);
+void CloseScmHandle(SC_HANDLE scmHandle);
 
 typedef struct _service_params {
     const std::string                           serviceName;

@@ -48,6 +48,9 @@ inline std::vector<std::string> SplitStringByLine(const std::string &in)
 
     std::string line;
     while (std::getline(iss, line)) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
         if (!line.empty()) {
             out.push_back(line);
         }
@@ -95,7 +98,7 @@ inline std::string IsolateDomainFromUri(const std::string &uri) {
     const std::string subdomain = uri.substr(offset, offsetEnd - offset);
 
     std::vector<std::string> subdomainList = SplitStringByDelimiter(subdomain, '.');
-    if (subdomainList.size() == 2) {
+    if (subdomainList.size() <= 2) {
         return subdomain;
     }
 
@@ -280,7 +283,7 @@ inline CRC32SUM Crc32Sum(const T &data)
     CRC32SUM crc = -1;;
 
     for (auto byte : data) {
-        uint8_t lookupIndex = (crc & byte) & 0xff;
+        uint8_t lookupIndex = (crc ^ byte) & 0xff;
         crc = (crc >> 8) ^ crcTable[lookupIndex];
     }
 

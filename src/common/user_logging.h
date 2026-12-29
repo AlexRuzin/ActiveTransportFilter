@@ -290,6 +290,9 @@ inline void Logger::LogInst(LogLevel level, const std::vector<enum _logging_type
 template<typename... Args>
 inline std::string Logger::formatString(const std::string& format, Args... args) 
 {
+    if constexpr (sizeof...(Args) == 0) {
+        return format;
+    }
     const int size_s = std::snprintf(nullptr, 0, format.c_str(), args...) + 1; // Extra space for '\0'
     if (size_s <= 0) { 
         return "";
@@ -334,7 +337,7 @@ inline void Logger::Log(LogLevel level, enum _logging_type_dest type, const std:
         return;
     }
 
-    const std::vector<enum _logging_type_dest> types(type);
+    const std::vector<enum _logging_type_dest> types(1, type);
     currentInstance->LogInst(level, types, s);
 }
 

@@ -176,7 +176,7 @@ const CALLOUT_DESC descList[] = {
 
     // ICMP Original Type
     {
-        &FWPM_CONDITION_ORIGINAL_ICMP_TYPE,
+        &FWPM_LAYER_INBOUND_ICMP_ERROR_V4,
 
         L"ATF Callout ICMP",
         L"ATF Callout ICMP Original Type",
@@ -264,7 +264,7 @@ NTSTATUS InitializeWfp(
     );
     if (!NT_SUCCESS(ntStatus)) {
         ATF_ERROR(FwpmTransactionBegin, ntStatus);
-        FwpmTransactionAbort(kmfeHandle);
+        FwpmEngineClose(kmfeHandle);
         kmfeHandle = NULL;
         return ntStatus;
     }
@@ -282,6 +282,7 @@ NTSTATUS InitializeWfp(
     if (!NT_SUCCESS(ntStatus)) {
         ATF_ERROR(FwpmProviderAdd, ntStatus);
         FwpmTransactionAbort(kmfeHandle);
+        FwpmEngineClose(kmfeHandle);
         kmfeHandle = NULL;
         return ntStatus;
     }
@@ -290,6 +291,7 @@ NTSTATUS InitializeWfp(
     if (!NT_SUCCESS(ntStatus)) {
         ATF_ERROR(FwpmProviderAdd, ntStatus);
         FwpmTransactionAbort(kmfeHandle);
+        FwpmEngineClose(kmfeHandle);
         kmfeHandle = NULL;
         return ntStatus;
     }
@@ -304,6 +306,7 @@ NTSTATUS InitializeWfp(
         ntStatus = AtfAddCalloutLayer(&descList[currLayer]);
         if (!NT_SUCCESS(ntStatus)) {
             ATF_ERROR(AtfAddCalloutLayer, ntStatus);
+            DestroyWfp(deviceObj);
             return ntStatus;
         }
         ATF_DEBUGA("WFP Filter Layer Enabled: %ws", descList[currLayer].calloutName);
@@ -345,6 +348,7 @@ static NTSTATUS AtfAddCalloutLayer(
     );
     if (!NT_SUCCESS(ntStatus)) {
         ATF_ERROR(FwpsCalloutRegister, ntStatus);
+        FwpmTransactionAbort(kmfeHandle);
         return ntStatus;
     }
 
@@ -367,6 +371,8 @@ static NTSTATUS AtfAddCalloutLayer(
     );
     if (!NT_SUCCESS(ntStatus)) {
         ATF_ERROR(FwpmCalloutAdd, ntStatus);
+        FwpmTransactionAbort(kmfeHandle);
+        FwpsCalloutUnregisterById(fwpsCalloutId);
         return ntStatus;
     }
 
@@ -389,12 +395,16 @@ static NTSTATUS AtfAddCalloutLayer(
     );
     if (!NT_SUCCESS(ntStatus)) {
         ATF_ERROR(FwpmFilterAdd, ntStatus);
+        FwpmTransactionAbort(kmfeHandle);
+        FwpsCalloutUnregisterById(fwpsCalloutId);
         return ntStatus;
     }
 
     ntStatus = FwpmTransactionCommit(kmfeHandle);
     if (!NT_SUCCESS(ntStatus)) {
         ATF_ERROR(FwpmTransactionCommit, ntStatus);
+        FwpmTransactionAbort(kmfeHandle);
+        FwpsCalloutUnregisterById(fwpsCalloutId);
         return ntStatus;
     }
 
@@ -440,7 +450,7 @@ NTSTATUS DestroyWfp(
     // Iterate through calloutData and destroy each layer
     //
     CALLOUT_LAYER_DESCRIPTOR *layerDesc = calloutData;
-    while (layerDesc->magic != CALLOUT_LAYER_DATA_MAGIC) {
+    while (layerDesc->magic == CALLOUT_LAYER_DATA_MAGIC) {
         ntStatus = FwpmFilterDeleteById(
             kmfeHandle,
             layerDesc->fwpmFilterId
@@ -467,11 +477,6 @@ NTSTATUS DestroyWfp(
         ATF_DEBUG(FwpsCalloutUnregisterById, "Successfully deleted callout layer");
 
         layerDesc++;
-    }
-
-    ntStatus = FwpmTransactionCommit(kmfeHandle);
-    if (!NT_SUCCESS(ntStatus)) {
-        return ntStatus;
     }
 
     FwpmProviderDeleteByKey(kmfeHandle, &ATF_FWPM_PROVIDER_KEY);

@@ -16,7 +16,7 @@ ATF_ERROR AtfIpv4TrieAllocCtx(IPV4_TRIE_CTX **ctxOut)
     }
 
     ctx->root = ATF_MALLOC(IPV4_TRIE_NODE_SIZE);
-    if (!ctx) {
+    if (!ctx->root) {
         ATF_FREE(ctx);
         return ATF_NO_MEMORY_AVAILABLE;
     }
@@ -102,7 +102,7 @@ static VOID AtfIpv4TrieFreeRecursive(VOID **root);
 
 VOID AtfIpv4TrieFree(IPV4_TRIE_CTX **ctx)
 {
-    if (*ctx) {
+    if (!ctx || !*ctx) {
         return;
     }
 
@@ -124,7 +124,7 @@ static VOID AtfIpv4TrieFreeRecursive(VOID **root)
         return;
     }
 
-    for (UINT8 i = 0; i < _UI8_MAX; i++) {
+    for (size_t i = 0; i <= _UI8_MAX; i++) {
         if (root[i] == ipEndMarker) {
             // We've reached the last octet node, so return early
             return;
