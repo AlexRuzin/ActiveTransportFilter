@@ -196,7 +196,6 @@ inline bool ParseStringToIpv4(const std::string &ip, uint32_t &ipOut)
         ipOut |= out << (uint8_t)((uint8_t)(i - tokenized.begin()) * 8);
     }
 
-    // Big-endian conversion (ipOut is little-endian)
     #if defined(PARSE_IPV4_TO_BIG_ENDIAN)
     swapUint32(ipOut);
     #endif
