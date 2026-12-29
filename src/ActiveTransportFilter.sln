@@ -4,6 +4,11 @@ Microsoft Visual Studio Solution File, Format Version 12.00
 VisualStudioVersion = 17.8.34330.188
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ActiveTransportFilter", "ActiveTransportFilter\ActiveTransportFilter.vcxproj", "{74AE9015-E7D9-4150-A76D-356B52CE91B3}"
+	ProjectSection(ProjectDependencies) = postProject
+		{56A09DBE-D413-4DAC-8A1E-F650331971F7} = {56A09DBE-D413-4DAC-8A1E-F650331971F7}
+	EndProjectSection
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "ActiveTransportFilterTests", "ActiveTransportFilterTests\ActiveTransportFilterTests.vcxproj", "{56A09DBE-D413-4DAC-8A1E-F650331971F7}"
 EndProject
 Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "DriverController", "DriverController\DriverController.vcxproj", "{74D59B72-9084-4322-86BC-B91B53819CF4}"
 	ProjectSection(ProjectDependencies) = postProject
@@ -60,6 +65,14 @@ Global
 		{AA51722E-2D93-4D4F-8C7D-F2C81C8B8725}.Release|x64.Build.0 = Release|x64
 		{AA51722E-2D93-4D4F-8C7D-F2C81C8B8725}.Release|x86.ActiveCfg = Release|Win32
 		{AA51722E-2D93-4D4F-8C7D-F2C81C8B8725}.Release|x86.Build.0 = Release|Win32
+		{56A09DBE-D413-4DAC-8A1E-F650331971F7}.Debug|x64.ActiveCfg = Debug|x64
+		{56A09DBE-D413-4DAC-8A1E-F650331971F7}.Debug|x64.Build.0 = Debug|x64
+		{56A09DBE-D413-4DAC-8A1E-F650331971F7}.Debug|x86.ActiveCfg = Debug|x64
+		{56A09DBE-D413-4DAC-8A1E-F650331971F7}.Debug|x86.Build.0 = Debug|x64
+		{56A09DBE-D413-4DAC-8A1E-F650331971F7}.Release|x64.ActiveCfg = Release|x64
+		{56A09DBE-D413-4DAC-8A1E-F650331971F7}.Release|x64.Build.0 = Release|x64
+		{56A09DBE-D413-4DAC-8A1E-F650331971F7}.Release|x86.ActiveCfg = Release|x64
+		{56A09DBE-D413-4DAC-8A1E-F650331971F7}.Release|x86.Build.0 = Release|x64
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
