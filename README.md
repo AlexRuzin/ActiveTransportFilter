@@ -36,7 +36,7 @@ This is a project that I have started for educational purposes, please feel free
 `ActiveTransportFilter` is a device driver that makes use of the Windows Filtering Platform (WFP) for operating-system level **IP blacklisting**, **Domain level blacklisting**, and **packet inspection**. I have decided to first implement the **IP blacklisting** component, as this is simpler and will allow me to build the architecture necessary for implementing a more complex filter driver.
 
 ## Features and Requirements
-* Uses `vcpkg` manifest, so `vcpkg` is required, along with VS2022
+* Uses `vcpkg` manifest (only for `DeviceConfigService`), so `vcpkg` is required, along with VS2026 (v145 toolset)
 * Compiled with Windows SDK 10.0.22621.2428
 * Driver is compiled with WinDDK 10.0.22621.2428
 * User-mode code is compiled with C++20
@@ -100,7 +100,7 @@ ADD_WFP_LAYER(data->enableLayerIpv4TcpInbound, &FWPM_LAYER_INBOUND_TRANSPORT_V4)
 ADD_WFP_LAYER(data->enableLayerIpv4TcpOutbound, &FWPM_LAYER_OUTBOUND_TRANSPORT_V4);
 ADD_WFP_LAYER(data->enableLayerIpv6TcpInbound, &FWPM_LAYER_INBOUND_TRANSPORT_V6);
 ADD_WFP_LAYER(data->enableLayerIpv6TcpOutbound, &FWPM_LAYER_OUTBOUND_TRANSPORT_V6);
-ADD_WFP_LAYER(data->enableLayerIcmpv4, &FWPM_CONDITION_ORIGINAL_ICMP_TYPE);
+ADD_WFP_LAYER(data->enableLayerIcmpv4, &FWPM_LAYER_INBOUND_ICMP_ERROR_V4);
 ```
 
 * `ioctl.c` handles the IOCTL communication from the usermode service
@@ -141,7 +141,7 @@ ATF_ERROR AtfIpv4TrieInsertPool(IPV4_TRIE_CTX *ctx, const struct in_addr *pool, 
 
         // Iterate through each octet of the current IP, and insert trie at the corresponding index (octet)        
         for (UINT8 octetCount = 0; octetCount < sizeof(struct in_addr); octetCount++) {
-            const UINT8 currOctet = (ip.S_un.S_addr >> (octetCount * 8)) & 0xff; // Use the counter to grab the octet we need
+            const UINT8 currOctet = (ip.S_un.S_addr >> ((3 - octetCount) * 8)) & 0xff; // Use the counter to grab the octet we need
 
             // If we've reached the last octet, add a -1 (ipEndMarker)
             if (octetCount == 3) {
